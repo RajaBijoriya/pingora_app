@@ -5,7 +5,7 @@ let socket = null;
 export const connectSocket = (token) => {
     if (socket && socket.connected) return socket;
 
-    socket = io("http://localhost:5000", {
+    socket = io(import.meta.env.VITE_BACKEND_URL, {
         auth: {
             token
         }

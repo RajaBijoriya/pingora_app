@@ -1,0 +1,116 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+ 
+}
+
+datasource db {
+  provider = "postgresql"
+  
+}
+
+enum ChatType {
+  direct
+  group
+}
+
+enum ChatRole {
+  owner
+  admin
+  member
+}
+
+enum NotificationType {
+  new_message
+  added_to_group
+  removed_from_group
+}
+
+model User {
+  id             String          @id @default(uuid())
+  name           String
+  username       String          @unique
+  email          String          @unique
+  passwordHash   String
+  avatar         String?
+  bio            String?
+  isOnline       Boolean         @default(false)
+  lastSeen       DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  createdChats   Chat[]          @relation("ChatCreator")
+  chatMembers    ChatMember[]
+  notifications  Notification[]
+  sentDirects1   DirectChat[]    @relation("DirectUser1")
+  sentDirects2   DirectChat[]    @relation("DirectUser2")
+}
+
+model Chat {
+  id              String          @id @default(uuid())
+  type            ChatType
+  name            String?
+  description     String?
+  avatar          String?
+  createdBy       String
+  lastMessageText String?
+  lastMessageAt   DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  creator         User            @relation("ChatCreator", fields: [createdBy], references: [id], onDelete: Cascade)
+  members         ChatMember[]
+  directChat      DirectChat?
+  notifications   Notification[]
+}
+
+model ChatMember {
+  id         String    @id @default(uuid())
+  chatId     String
+  userId     String
+  role       ChatRole  @default(member)
+  joinedAt   DateTime  @default(now())
+  lastReadAt DateTime?
+
+  chat       Chat      @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([chatId, userId])
+  @@index([chatId])
+  @@index([userId])
+}
+
+model DirectChat {
+  id       String   @id @default(uuid())
+  chatId    String   @unique
+  user1Id   String
+  user2Id   String
+
+  chat      Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  user1     User     @relation("DirectUser1", fields: [user1Id], references: [id], onDelete: Cascade)
+  user2     User     @relation("DirectUser2", fields: [user2Id], references: [id], onDelete: Cascade)
+
+  @@unique([user1Id, user2Id])
+  @@index([user1Id])
+  @@index([user2Id])
+}
+
+model Notification {
+  id           String            @id @default(uuid())
+  userId        String
+  chatId        String?
+  type          NotificationType
+  referenceId   String?
+  isRead        Boolean           @default(false)
+  createdAt     DateTime          @default(now())
+
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chat          Chat?             @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([chatId])
+}
